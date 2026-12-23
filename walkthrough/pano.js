@@ -31,15 +31,13 @@ function start() {
 
   const small = new Map(), large = new Map(), jobs = new Map(); // id -> { tex, level }
   const photo = (id) => large.get(id) || small.get(id);
-  const heavy = new Map(); // large photos still downloading
   const LEVEL = { s: 0, m: 1, l: 2 };
   function load(id, size) {
     const key = id + size; if (jobs.has(key)) return jobs.get(key);
     const job = (async () => {
       const img = new Image(); img.fetchPriority = size === "s" ? "high" : "low";
-      if (size !== "s") heavy.set(img, id);
       img.src = url(id, size);
-      try { await img.decode(); } finally { heavy.delete(img); }
+      await img.decode();
       if (size !== "s" && id !== here) { jobs.delete(key); return; } // the visitor has already left
       const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
@@ -94,7 +92,6 @@ function start() {
   async function go(id) {
     if (busy || id === here || !spot(id)) return; busy = true; auto++; vy = vp = 0; place();
     const wait = setTimeout(() => document.body.classList.add("waiting"), 250);
-    for (const [img, of] of heavy) if (of !== id) { heavy.delete(img); jobs.delete(of + full); img.src = ""; } // stop downloading the room being left
     try { await load(id, "s"); } catch { clearTimeout(wait); document.body.classList.remove("waiting"); busy = false; $("#note").textContent = "That room didn't load. Check your connection and try again."; draw(); return; }
     clearTimeout(wait); document.body.classList.remove("waiting");
     const s = spot(here), t = spot(id), link = s.links.find((l) => l.to === id);
