@@ -81,7 +81,7 @@ const photos = [...story.querySelectorAll(".photos img")];
 const chapters = [...story.querySelectorAll(".chapters article")];
 const drifting = [...document.querySelectorAll("[data-drift]")];
 const rising = document.querySelectorAll(".rise");
-const grow = document.querySelector(".grow"), growIn = document.querySelector(".grow-in");
+const grows = [...document.querySelectorAll(".grow")];
 const N = chapters.length;
 
 function draw() {
@@ -108,10 +108,12 @@ function draw() {
     const b = d.parentElement.getBoundingClientRect();
     if (b.top < vh && b.bottom > 0) d.style.transform = `translateY(${((b.top + b.height / 2) / vh - 0.5) * -7}%) scale(1.12)`;
   }
-  const g = grow.getBoundingClientRect();
-  if (g.top < vh && g.bottom > 0) {
+  for (const box of grows) {
+    const g = box.getBoundingClientRect();
+    if (g.top >= vh || g.bottom <= 0) continue;
     const t = clamp(1 - g.top / (vh * 0.85));
-    growIn.style.clipPath = `inset(${(1 - t) * 14}% ${(1 - t) * 22}%)`;
+    box.querySelector("h2").style.opacity = clamp((t - 0.72) / 0.2);
+    box.firstElementChild.style.clipPath = `inset(${(1 - t) * 14}% ${(1 - t) * 22}%)`;
   }
 }
 
@@ -119,7 +121,7 @@ let queued = false;
 const tick = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; if (!calm.matches) draw(); }); } };
 function setMotion() {
   document.documentElement.classList.toggle("move", !calm.matches);
-  if (calm.matches) { [...drifting, growIn].forEach((n) => n.removeAttribute("style")); return; }
+  if (calm.matches) { [...drifting, ...grows.map((g) => g.firstElementChild), ...grows.map((g) => g.querySelector("h2"))].forEach((n) => n.removeAttribute("style")); return; }
   draw();
 }
 calm.addEventListener("change", setMotion);
