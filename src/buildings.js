@@ -9,7 +9,7 @@ function street(k, z) { // grass, pavement and road
   k.rect(-160, -160, 160, z, -.12, .1, "grass"); k.rect(-160, z, 160, z + 2.4, -.1, .1, "paver"); k.rect(-160, z + 2.4, 160, z + 10, -.14, .1, "road"); k.rect(-160, z + 10, 160, z + 12.4, -.1, .1, "paver"); k.rect(-160, z + 12.4, 160, 160, -.12, .1, "grass");
   for (let x = -60; x < 60; x += 5) k.rect(x, z + 6.1, x + 2.4, z + 6.25, -.035, .006, "linen");
 }
-function skyline(k, r0, seedN = 26) { for (let i = 0; i < seedN; i++) { const a = i / seedN * PI * 2 + .1, r = rnd(r0, r0 + 40), h = rnd(7, 30), w = rnd(9, 17); k.at(Math.cos(a) * r, 0, Math.sin(a) * r, a, () => { k.box(w, h, w * .8, "city", 0, 0, 0); for (let y = 2; y < h - 1; y += 3) k.box(w + .08, 1.3, w * .8 + .08, "darkglass", 0, y, 0); }); } }
+function skyline(k, r0, seedN = 26) { for (let i = 0; i < seedN; i++) { const a = i / seedN * PI * 2 + .1, r = rnd(r0, r0 + 40), h = rnd(10, 40), w = rnd(12, 22); k.at(Math.cos(a) * r, 0, Math.sin(a) * r, a, () => { k.box(w, h, w * .8, "city", 0, 0, 0); for (let y = 2; y < h - 1; y += 3) k.box(w + .08, 1.3, w * .8 + .08, "darkglass", 0, y, 0); }); } }
 
 export const villa = {
   name: "Two-storey villa", orbit: { target: [-1, 2.6, 0], from: [-17, 8.5, 22] }, sun: [-16, 21, 19], tall: 8,
@@ -116,7 +116,7 @@ export const apartments = {
   tour: "gate lobby lift0 foyer living balcony dining kitchen master mbath bed2 bath2",
   build(k) {
     const F = furnish(k), E = { t: .24, ext: "white" };
-    street(k, 20); skyline(k, 75);
+    street(k, 20); skyline(k, 112, 34);
     k.rect(-11, 7, 11, 20, -.03, .035, "paver"); F.planter(-7, 14, 5, 1.6, .5); F.planter(7, 14, 5, 1.6, .5); F.planter(-6, 10.3, 6, 1, .45); F.planter(6, 10.3, 6, 1, .45);
     for (const [x, z, h, r] of [[-14, 14, 8, 2.6], [14, 14, 8, 2.6], [-18, 2, 9, 3], [18, 3, 9, 3], [-16, -10, 10, 3.2], [17, -9, 9, 3], [0, -16, 9, 3], [-8, -17, 8, 2.6], [9, -16, 8, 2.8], [-24, 16, 8, 2.6], [25, 16, 8, 2.6], [-36, 36, 9, 3], [8, 37, 9, 3], [32, 38, 9, 3], [-12, 38, 8, 2.7]]) k.tree(x, z, h, r);
     k.hedge(-20, -21, 20, -20.2, 1.6);
@@ -179,7 +179,7 @@ export const office = {
   lift: ["l0", "l3", "Lift"], tour: "gate reception cafe lift3 work meeting director breakout roof",
   build(k) {
     const F = furnish(k), H = { h: 3.3 };
-    street(k, 20); skyline(k, 78, 30);
+    street(k, 20); skyline(k, 112, 36);
     k.rect(-14, 7, 14, 20, -.03, .035, "paver"); F.planter(-8, 13, 7, 2, .5); F.planter(8, 13, 7, 2, .5);
     for (const [x, z, h, r] of [[-17, 14, 8, 2.6], [17, 14, 8, 2.6], [-19, 0, 9, 3], [20, -2, 9, 3], [-15, -13, 9, 3], [13, -14, 9, 3], [0, -15, 8, 2.7], [-28, 17, 8, 2.6], [29, 17, 8, 2.6], [-9, 37, 9, 3], [15, 38, 9, 3], [-34, 37, 9, 3], [38, 38, 9, 3]]) k.tree(x, z, h, r);
     k.hedge(-22, -20, 22, -19.2, 1.5);

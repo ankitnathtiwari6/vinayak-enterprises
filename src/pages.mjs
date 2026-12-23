@@ -1,6 +1,6 @@
 // Writes one walkthrough page per building.
 import fs from "node:fs";
-const V = "5", site = "https://ankitnathtiwari6.github.io/vinayak-enterprises/";
+const V = "6", site = "https://ankitnathtiwari6.github.io/vinayak-enterprises/";
 const pages = { villa: ["Two-storey villa", "Walk through a two-storey family villa in 3D, from the garden gate to the bedrooms."], apartments: ["Nine-storey apartments", "Walk through a nine-storey apartment building in 3D: lobby, lift and a full-floor residence."], office: ["Glass office building", "Walk through a five-storey office building in 3D: reception, workspace, meeting room and roof terrace."] };
 for (const [id, [name, desc]] of Object.entries(pages)) fs.writeFileSync(new URL(`../walkthrough/${id}.html`, import.meta.url), `<!DOCTYPE html>
 <html lang="en">

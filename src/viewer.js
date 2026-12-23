@@ -14,7 +14,7 @@ let ratio = Math.min(devicePixelRatio, touch ? 1.6 : 2);
 renderer.setPixelRatio(ratio); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.02;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(45, 1, .08, 500);
-scene.fog = new THREE.Fog(0xd4e2ea, 130, 300);
+scene.fog = new THREE.Fog(0xd4e2ea, 120, 290);
 
 /* sky, painted once and reused for reflections */
 {
@@ -52,14 +52,14 @@ const yawTo = (x, z) => Math.atan2(-(x - P.x), -(z - P.z)), near = (a, b) => { l
 const roomOf = (id) => B.rooms.find((r) => r.id === id);
 const fade = (label) => new Promise((done) => { $("#fade").textContent = label || ""; $("#fade").classList.add("on"); setTimeout(() => { done(); setTimeout(() => $("#fade").classList.remove("on"), label ? 650 : 120); }, 330); });
 
-const orbit = new OrbitControls(cam, canvas); Object.assign(orbit, { enableDamping: true, dampingFactor: .07, maxPolarAngle: 1.5, minDistance: 6, maxDistance: 135, enablePan: false, autoRotateSpeed: .55 });
+const orbit = new OrbitControls(cam, canvas); Object.assign(orbit, { enableDamping: true, dampingFactor: .07, maxPolarAngle: 1.5, minDistance: 6, maxDistance: 92, enablePan: false, autoRotateSpeed: .55 });
 orbit.addEventListener("start", () => { orbit.autoRotate = false; });
 
 function layers(max) { for (const [o, g] of kit.groups) g.visible = o <= max; renderer.shadowMap.needsUpdate = true; dirty = 4; }
 function setMode(m, opt = {}) {
   mode = m; walk = null; if (m !== "walk") stopTour(); document.body.dataset.mode = m;
   document.querySelectorAll("[data-go]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.go === m));
-  orbit.enabled = m !== "walk"; const portrait = innerWidth < innerHeight, far = portrait ? (m === "cut" ? 1.75 : 2.15) : 1;
+  orbit.enabled = m !== "walk"; const portrait = innerWidth < innerHeight, far = portrait ? (m === "cut" ? 1.75 : B.tall > 10 ? 1.5 : 2.15) : 1;
   if (m === "outside") { layers(999); const [t, f] = [B.orbit.target, B.orbit.from]; orbit.target.set(...t); cam.position.set(t[0] + (f[0] - t[0]) * far, t[1] + (f[1] - t[1]) * far, t[2] + (f[2] - t[2]) * far); orbit.autoRotate = !calm.matches; }
   if (m === "cut") { const l = B.levels.find((l) => l.n === (opt.level ?? cut)) || B.levels[0]; cut = l.n; layers(l.n); orbit.autoRotate = false; orbit.target.set((l.box[0] + l.box[2]) / 2, l.y + .5, (l.box[1] + l.box[3]) / 2); cam.position.set(orbit.target.x + 3, l.y + 19 * far, orbit.target.z + 14.5 * far); }
   if (m === "walk") { layers(999); }
