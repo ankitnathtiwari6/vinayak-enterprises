@@ -46,7 +46,7 @@ function start() {
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       (size === "s" ? small : large).set(id, { tex, level: LEVEL[size] }); draw();
     })();
-    jobs.set(key, job); job.catch(() => jobs.delete(key)); return job;
+    jobs.set(key, job); job.catch(() => { if (jobs.get(key) === job) jobs.delete(key); }); return job;
   }
   const full = big ? "l" : "m";
   // Small previews stay; only the room being viewed keeps its large photo in graphics memory.
@@ -94,7 +94,7 @@ function start() {
   async function go(id) {
     if (busy || id === here || !spot(id)) return; busy = true; auto++; vy = vp = 0; place();
     const wait = setTimeout(() => document.body.classList.add("waiting"), 250);
-    for (const [img, of] of heavy) if (of !== id) img.src = ""; // stop downloading the room being left
+    for (const [img, of] of heavy) if (of !== id) { heavy.delete(img); jobs.delete(of + full); img.src = ""; } // stop downloading the room being left
     try { await load(id, "s"); } catch { clearTimeout(wait); document.body.classList.remove("waiting"); busy = false; $("#note").textContent = "That room didn't load. Check your connection and try again."; draw(); return; }
     clearTimeout(wait); document.body.classList.remove("waiting");
     const s = spot(here), t = spot(id), link = s.links.find((l) => l.to === id);
