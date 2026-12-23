@@ -35,3 +35,15 @@ button{font:600 1rem/1.2 Archivo,Helvetica,Arial,sans-serif;color:inherit;border
  #levels{left:10px;top:68px;bottom:auto;max-width:calc(100vw - 20px);overflow-x:auto}#levels button{padding:12px}#labels button{padding:6px 8px}
 }
 @media(max-height:560px){.info p{display:none}.info{right:auto}}
+/* Phones: clear of the notch and home bar, a caption that steps aside, and a room list that shows it scrolls */
+@media(max-width:800px),(max-height:560px){
+ .top{top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right))}
+ .back,.modes button{min-height:48px;display:flex;align-items:center;justify-content:center}.back{min-width:48px}
+ .side{padding-bottom:env(safe-area-inset-bottom);background:var(--paper)}
+ #rooms{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 56px),transparent);padding-right:44px;overscroll-behavior-x:contain}#rooms button{min-height:52px;padding-inline:16px}
+ .mapbox{top:calc(68px + env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right))}
+ .info,[data-mode=cut] .info{bottom:calc(62px + env(safe-area-inset-bottom))}
+ .quiet .info{right:auto;padding:10px 14px;pointer-events:none}.quiet .info p{display:none}.quiet .info h1{font-size:1.125rem}
+}
+@media(max-width:374px){.modes button{padding-inline:7px;font-size:.9375rem}.top{gap:6px}}
+@media(max-height:560px){#rooms button{min-height:44px;padding-block:10px}.info,[data-mode=cut] .info{bottom:calc(54px + env(safe-area-inset-bottom));padding:10px 14px}}

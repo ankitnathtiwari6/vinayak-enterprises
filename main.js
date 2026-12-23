@@ -14,6 +14,10 @@ const row = (label, text, href) => {
 };
 if (CONTACT.phone) row("Phone", CONTACT.phone, "tel:" + CONTACT.phone.replace(/[^+\d]/g, ""));
 if (CONTACT.email) row("Email", CONTACT.email, "mailto:" + CONTACT.email);
+const dock = document.getElementById("dock");
+const quick = (label, href) => { const a = document.createElement("a"); a.className = "btn plain"; a.href = href; a.textContent = label; dock.prepend(a); };
+if (CONTACT.whatsapp) quick("WhatsApp", "https://wa.me/" + CONTACT.whatsapp);
+if (CONTACT.phone) quick("Call", "tel:" + CONTACT.phone.replace(/[^+\d]/g, ""));
 if (CONTACT.address) row("Office", CONTACT.address);
 
 const canSend = CONTACT.whatsapp || CONTACT.email;
@@ -40,7 +44,12 @@ document.getElementById("brief").addEventListener("submit", async (e) => {
 });
 
 const bar = document.getElementById("bar");
-const onScroll = () => bar.classList.toggle("on", scrollY > 40);
+const contact = document.getElementById("contact");
+const onScroll = () => {
+  bar.classList.toggle("on", scrollY > 40);
+  // Phone-only button bar: after the building story, until the form itself is in view.
+  dock.classList.toggle("on", document.getElementById("story").getBoundingClientRect().bottom < innerHeight * 0.6 && contact.getBoundingClientRect().top > innerHeight * 0.75);
+};
 addEventListener("scroll", onScroll, { passive: true });
 onScroll();
 

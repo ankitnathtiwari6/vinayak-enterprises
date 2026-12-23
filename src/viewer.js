@@ -101,7 +101,7 @@ function caption() {
   let r = null; if (mode === "walk") { r = B.rooms.find((r) => r.rect && Math.abs(levelY(r.level) - P.y) < .4 && P.x > r.rect[0] && P.x < r.rect[2] && P.z > r.rect[1] && P.z < r.rect[3]) || B.rooms.filter((r) => !r.rect && Math.abs(P.y) < .4).sort((a, b) => Math.hypot(a.pos[0] - P.x, a.pos[1] - P.z) - Math.hypot(b.pos[0] - P.x, b.pos[1] - P.z))[0] || null; if (P.y > .4 && !B.levels.some((l) => Math.abs(l.y - P.y) < .4)) r = here || null; }
   if (r === here) return; here = r; for (const id in btns) btns[id].toggleAttribute("aria-current", r?.id === id); map.querySelectorAll("rect").forEach((e) => e.classList.toggle("on", e.dataset.id === r?.id));
   if (r) btns[r.id].parentElement.scrollTo?.({ left: btns[r.id].offsetLeft - 60, top: btns[r.id].offsetTop - 160, behavior: "smooth" });
-  $("#where").textContent = r ? r.name : mode === "cut" ? B.levels.find((l) => l.n === cut).name : B.name; $("#note").textContent = r ? r.note : mode === "cut" ? "The floors above are lifted off. Drag to turn it, or pick a room to step inside." : "Drag to look around the building. Scroll or pinch to come closer.";
+  document.body.classList.remove("quiet"); $("#where").textContent = r ? r.name : mode === "cut" ? B.levels.find((l) => l.n === cut).name : B.name; $("#note").textContent = r ? r.note : mode === "cut" ? "The floors above are lifted off. Drag to turn it, or pick a room to step inside." : "Drag to look around the building. " + (matchMedia("(pointer:coarse)").matches ? "Pinch" : "Scroll") + " to come closer.";
 }
 
 /* look by dragging, move by clicking the floor or with the keyboard */
@@ -154,4 +154,5 @@ setMode("outside"); renderer.compile(scene, cam); requestAnimationFrame((t) => {
 const want = new URLSearchParams(location.search); if (want.get("room") && roomOf(want.get("room"))) goTo(want.get("room")); else if (want.get("view") === "cut") setMode("cut", { level: +(want.get("level") || B.levels[0].n) });
 
 // used by the automated checks
+$("#view").addEventListener("pointermove", (e) => { if (e.buttons) document.body.classList.add("quiet"); }); // phones: shrink the caption while looking around
 window.__walk = { P, B, goTo, setMode, startTour, get state() { return { mode, walking: !!walk, here: here?.id, x: P.x, y: P.y, z: P.z, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }; }, check() { const bad = []; for (const e of B.edges.split(" ")) { const [a, b] = e.split("-"), p = nodes[a], q = nodes[b]; if (Math.abs(p.y - q.y) > .1) continue; if (!clear(p, q, .18)) bad.push(e); } for (const r of B.rooms) for (const s of B.rooms) if (r !== s && !route(nodes[r.id], s.id)) bad.push(`no route ${r.id}>${s.id}`); return bad; } };

@@ -82,9 +82,9 @@ function start() {
     $("#cone")?.setAttribute("transform", `translate(${s.pos[0]} ${s.pos[1]}) rotate(${yaw * 180 / Math.PI})`);
   }
   function arrive(id) {
-    here = id; const s = spot(id);
+    here = id; const s = spot(id); document.body.classList.remove("quiet");
     $("#where").textContent = s.name; $("#note").textContent = s.note;
-    document.querySelectorAll("#rooms button").forEach((b) => b.dataset.id === id ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
+    document.querySelectorAll("#rooms button").forEach((b) => { if (b.dataset.id !== id) return b.removeAttribute("aria-current"); b.setAttribute("aria-current", "true"); b.parentElement.scrollTo({ left: b.offsetLeft - 60, behavior: calm ? "auto" : "smooth" }); });
     pins.replaceChildren(...s.links.map((l) => { const b = document.createElement("button"); b.at = l.at; b.innerHTML = "<i></i><span></span>"; b.lastChild.textContent = l.label || spot(l.to).name; b.onclick = () => go(l.to); return b; }));
     history.replaceState(null, "", "#" + id); trim(); draw();
     [...s.links.map((l) => l.to), ...SPOTS.map((x) => x.id)].forEach((x) => load(x, "s").catch(() => {})); load(id, full).catch(() => {});
@@ -109,7 +109,7 @@ function start() {
 
   // Drag, pinch, wheel and keys
   const pts = new Map(); let held = false, gap = 0;
-  const hint = () => { if (!touched) { touched = true; document.body.classList.add("used"); } };
+  const hint = () => { document.body.classList.add("quiet"); if (!touched) { touched = true; document.body.classList.add("used"); } };
   canvas.onpointerdown = (e) => { try { canvas.setPointerCapture(e.pointerId); } catch {} pts.set(e.pointerId, [e.clientX, e.clientY]); held = true; auto++; vy = vp = 0; gap = 0; };
   canvas.onpointermove = (e) => {
     const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
