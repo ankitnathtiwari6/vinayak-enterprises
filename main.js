@@ -43,3 +43,86 @@ const bar = document.getElementById("bar");
 const onScroll = () => bar.classList.toggle("on", scrollY > 40);
 addEventListener("scroll", onScroll, { passive: true });
 onScroll();
+
+/* ---------- The story: a building that goes up as you scroll ---------- */
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const tower = document.getElementById("tower");
+const FLOORS = 9, FH = 30, X = 120, W = 180, G = 318; // G = ground level in the drawing
+const el = (name, attrs, parent = tower) => {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  parent.append(n);
+  return n;
+};
+let outline = `M${X} ${G}V${G - FLOORS * FH}H${X + W}V${G}`;
+for (let i = 1; i < FLOORS; i++) outline += `M${X} ${G - i * FH}H${X + W}`;
+const lines = el("path", { d: outline, class: "t-line", pathLength: 1 });
+el("path", { d: `M10 ${G}H410`, class: "t-ground" });
+const base = [0, 1, 2, 3].map((i) => el("path", { d: `M${X + 6 + i * 52} ${G + 22}h12v44h-12z`, class: "t-solid pop" }));
+base.push(el("path", { d: `M${X - 14} ${G + 4}h${W + 28}v18h-${W + 28}z`, class: "t-solid pop" }));
+const pipes = el("path", { d: `M10 ${G + 52}H${X - 30}V${G + 12}H${X - 14}`, class: "t-pipe", pathLength: 1 });
+const frames = [], skins = [], wins = [];
+for (let i = 0; i < FLOORS; i++) {
+  const y = G - (i + 1) * FH;
+  frames.push(el("path", { d: `M${X - 4} ${y}h${W + 8}v5h-${W + 8}zM${X} ${y + 5}h6v25h-6zM${X + 58} ${y + 5}h5v25h-5zM${X + 117} ${y + 5}h5v25h-5zM${X + 174} ${y + 5}h6v25h-6z`, class: "t-solid drop" }));
+}
+for (let i = 0; i < FLOORS; i++) {
+  const y = G - (i + 1) * FH;
+  skins.push(el("path", { d: `M${X} ${y + 5}h${W}v25h-${W}z`, class: "t-skin pop" }));
+  for (let c = 0; c < 6; c++) {
+    const w = el("rect", { x: X + 9 + c * 28, y: y + 9, width: 20, height: 16, class: "t-win" });
+    wins.push({ w, floor: i, at: ((i * 7 + c * 11) % 23) / 23 });
+  }
+}
+
+const story = document.getElementById("story");
+const photos = [...story.querySelectorAll(".photos img")];
+const chapters = [...story.querySelectorAll(".chapters article")];
+const drifting = [...document.querySelectorAll("[data-drift]")];
+const rising = document.querySelectorAll(".rise");
+const grow = document.querySelector(".grow"), growIn = document.querySelector(".grow-in");
+const N = chapters.length;
+
+function draw() {
+  const vh = innerHeight, r = story.getBoundingClientRect();
+  if (r.top < vh && r.bottom > 0) {
+    const p = clamp(-r.top / (r.height - vh)) * N; // 0..N, one unit per chapter
+    const now = Math.min(N - 1, Math.floor(p + 0.12));
+    chapters.forEach((c, i) => c.classList.toggle("now", i === now));
+    photos.forEach((img, i) => {
+      const t = i ? clamp((p - i + 0.35) / 0.55) : 1; // each photo rises over the last
+      img.style.clipPath = `inset(${(1 - t) * 100}% 0 0 0)`;
+      img.style.transform = `scale(${1.14 - 0.14 * clamp((p - i + 0.35) / 1.35)})`;
+    });
+    lines.style.strokeDashoffset = 1 - clamp(0.12 + p / 0.75);
+    base.forEach((b, i) => b.classList.toggle("in", p > 1 + i * 0.12));
+    pipes.style.strokeDashoffset = 1 - clamp((p - 1.5) / 0.4);
+    frames.forEach((f, i) => f.classList.toggle("in", p > 1.95 + (i / FLOORS) * 0.85));
+    skins.forEach((s, i) => s.classList.toggle("in", p > 2.95 + (i / FLOORS) * 0.7));
+    wins.forEach((o) => { o.w.classList.toggle("in", p > 3 + (o.floor / FLOORS) * 0.7); o.w.classList.toggle("lit", p > 3.95 + o.at * 0.6); });
+  }
+  // Measured by position: an IntersectionObserver ignores elements that are fully clipped.
+  for (const n of rising) if (n.getBoundingClientRect().top < vh * 0.88) n.classList.add("seen");
+  for (const d of drifting) {
+    const b = d.parentElement.getBoundingClientRect();
+    if (b.top < vh && b.bottom > 0) d.style.transform = `translateY(${((b.top + b.height / 2) / vh - 0.5) * -7}%) scale(1.12)`;
+  }
+  const g = grow.getBoundingClientRect();
+  if (g.top < vh && g.bottom > 0) {
+    const t = clamp(1 - g.top / (vh * 0.85));
+    growIn.style.clipPath = `inset(${(1 - t) * 14}% ${(1 - t) * 22}%)`;
+  }
+}
+
+let queued = false;
+const tick = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; if (!calm.matches) draw(); }); } };
+function setMotion() {
+  document.documentElement.classList.toggle("move", !calm.matches);
+  if (calm.matches) { [...drifting, growIn].forEach((n) => n.removeAttribute("style")); return; }
+  draw();
+}
+calm.addEventListener("change", setMotion);
+addEventListener("scroll", tick, { passive: true });
+addEventListener("resize", tick);
+setMotion();
