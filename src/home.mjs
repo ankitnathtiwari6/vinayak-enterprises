@@ -1,6 +1,6 @@
 // Writes walkthrough/home.html, the 360° photo walkthrough. Positions are [x, z] in metres on the villa plan.
 import fs from "node:fs";
-const V = "2", site = "https://ankitnathtiwari6.github.io/vinayak-enterprises/", desc = "Look around a concept family villa in 360°: front garden, living room, kitchen, guest bedroom and bathroom.";
+const V = "3", site = "https://ankitnathtiwari6.github.io/vinayak-enterprises/", desc = "Look around a concept family villa in 360°: front garden, living room, kitchen, guest bedroom and bathroom.";
 const spots = [
   { id: "gate", name: "Front garden", pos: [.6, 11.8], look: [.6, 0], pitch: .1, note: "White render and timber cladding, with a paved path to the door.", links: [{ to: "living", at: [.6, 1.2, 5.6], label: "Go inside" }] },
   { id: "living", name: "Living room", pos: [-3, 1.9], look: [-6.4, 3.4], note: "Full-height glass on two sides, open to the garden and pool.", links: [{ to: "kitchen", at: [-2.5, .9, -1.9] }, { to: "guest", at: [3, 1.1, .05] }, { to: "gate", at: [-2.2, 1.3, 5.5] }] },

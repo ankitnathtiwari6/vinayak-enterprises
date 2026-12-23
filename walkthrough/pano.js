@@ -29,7 +29,8 @@ function start() {
   }
   setup();
 
-  const texs = new Map(), jobs = new Map(); // id -> { tex, level }
+  const small = new Map(), large = new Map(), jobs = new Map(); // id -> { tex, level }
+  const photo = (id) => large.get(id) || small.get(id);
   const heavy = new Map(); // large photos still downloading
   const LEVEL = { s: 0, m: 1, l: 2 };
   function load(id, size) {
@@ -39,18 +40,17 @@ function start() {
       if (size !== "s") heavy.set(img, id);
       img.src = url(id, size);
       try { await img.decode(); } finally { heavy.delete(img); }
-      const have = texs.get(id); if (have && have.level >= LEVEL[size]) return;
+      if (size !== "s" && id !== here) { jobs.delete(key); return; } // the visitor has already left
       const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
-      if (have) gl.deleteTexture(have.tex);
-      texs.set(id, { tex, level: LEVEL[size] }); draw();
+      (size === "s" ? small : large).set(id, { tex, level: LEVEL[size] }); draw();
     })();
     jobs.set(key, job); job.catch(() => jobs.delete(key)); return job;
   }
   const full = big ? "l" : "m";
-  // Keep only the current photo and its neighbours' small previews in graphics memory.
-  function trim() { for (const [id, t] of texs) if (id !== here && t.level > 0) { gl.deleteTexture(t.tex); texs.delete(id); jobs.delete(id + "s"); jobs.delete(id + "m"); jobs.delete(id + "l"); } }
+  // Small previews stay; only the room being viewed keeps its large photo in graphics memory.
+  function trim() { for (const [id, t] of large) if (id !== here) { gl.deleteTexture(t.tex); large.delete(id); jobs.delete(id + full); } }
 
   let here = null, next = null, mix = 0, zoom = 1, yaw = 0, pitch = 0, vy = 0, vp = 0, queued = false, busy = false, touched = false, auto = 0;
   const spot = (id) => SPOTS.find((s) => s.id === id), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -65,7 +65,7 @@ function start() {
   }
   function draw() { if (!queued) { queued = true; requestAnimationFrame(paint); } }
   function paint() {
-    queued = false; const A = texs.get(here); if (!A) return; const B = next && texs.get(next);
+    queued = false; const A = photo(here); if (!A) return; const B = next && photo(next);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (B || A).tex);
     gl.uniform1f(U.mixv, B ? mix : 0); gl.uniform1f(U.za, zoom + mix * .55); gl.uniform1f(U.zb, zoom * (.86 + .14 * mix));
@@ -89,7 +89,7 @@ function start() {
     document.querySelectorAll("#rooms button").forEach((b) => b.dataset.id === id ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
     pins.replaceChildren(...s.links.map((l) => { const b = document.createElement("button"); b.at = l.at; b.innerHTML = "<i></i><span></span>"; b.lastChild.textContent = l.label || spot(l.to).name; b.onclick = () => go(l.to); return b; }));
     history.replaceState(null, "", "#" + id); trim(); draw();
-    s.links.forEach((l) => load(l.to, "s").catch(() => {})); load(id, full).catch(() => {});
+    [...s.links.map((l) => l.to), ...SPOTS.map((x) => x.id)].forEach((x) => load(x, "s").catch(() => {})); load(id, full).catch(() => {});
   }
   async function go(id) {
     if (busy || id === here || !spot(id)) return; busy = true; auto++; vy = vp = 0; place();
@@ -127,7 +127,7 @@ function start() {
     e.preventDefault(); auto++; hint(); if (!busy) draw();
   };
   canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
-  canvas.addEventListener("webglcontextrestored", () => { texs.clear(); jobs.clear(); setup(); load(here, "s").then(() => load(here, full)); });
+  canvas.addEventListener("webglcontextrestored", () => { small.clear(); large.clear(); jobs.clear(); setup(); load(here, "s").then(() => load(here, full)); });
 
   $("#rooms").replaceChildren(...SPOTS.map((s) => { const b = document.createElement("button"); b.textContent = s.name; b.dataset.id = s.id; b.onclick = () => go(s.id); return b; }));
   document.querySelectorAll("#map [data-id]").forEach((d) => d.addEventListener("click", () => go(d.dataset.id)));
@@ -135,5 +135,5 @@ function start() {
   addEventListener("resize", size); size();
   const first = spot(location.hash.slice(1)) || SPOTS[0]; yaw = heading(first.pos, first.look); pitch = first.pitch || 0;
   load(first.id, "s").then(() => { arrive(first.id); $("#loading").hidden = true; }, () => fail("The first room didn't load. Check your connection and refresh the page."));
-  window.__pano = { go, state: () => ({ here, busy, yaw, pitch, zoom, level: texs.get(here)?.level, textures: texs.size }), look: (y, p = 0) => { auto++; yaw = y; pitch = p; draw(); } };
+  window.__pano = { go, state: () => ({ here, busy, yaw, pitch, zoom, level: photo(here)?.level, textures: small.size + large.size }), look: (y, p = 0) => { auto++; yaw = y; pitch = p; draw(); } };
 }
