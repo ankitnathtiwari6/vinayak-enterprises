@@ -30,11 +30,15 @@ function start() {
   setup();
 
   const texs = new Map(), jobs = new Map(); // id -> { tex, level }
+  const heavy = new Map(); // large photos still downloading
   const LEVEL = { s: 0, m: 1, l: 2 };
   function load(id, size) {
     const key = id + size; if (jobs.has(key)) return jobs.get(key);
     const job = (async () => {
-      const img = new Image(); img.src = url(id, size); await img.decode();
+      const img = new Image(); img.fetchPriority = size === "s" ? "high" : "low";
+      if (size !== "s") heavy.set(img, id);
+      img.src = url(id, size);
+      try { await img.decode(); } finally { heavy.delete(img); }
       const have = texs.get(id); if (have && have.level >= LEVEL[size]) return;
       const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
@@ -85,11 +89,12 @@ function start() {
     document.querySelectorAll("#rooms button").forEach((b) => b.dataset.id === id ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
     pins.replaceChildren(...s.links.map((l) => { const b = document.createElement("button"); b.at = l.at; b.innerHTML = "<i></i><span></span>"; b.lastChild.textContent = l.label || spot(l.to).name; b.onclick = () => go(l.to); return b; }));
     history.replaceState(null, "", "#" + id); trim(); draw();
-    load(id, full).then(() => s.links.forEach((l) => load(l.to, "s").catch(() => {})), () => {});
+    s.links.forEach((l) => load(l.to, "s").catch(() => {})); load(id, full).catch(() => {});
   }
   async function go(id) {
     if (busy || id === here || !spot(id)) return; busy = true; auto++; vy = vp = 0; place();
     const wait = setTimeout(() => document.body.classList.add("waiting"), 250);
+    for (const [img, of] of heavy) if (of !== id) img.src = ""; // stop downloading the room being left
     try { await load(id, "s"); } catch { clearTimeout(wait); document.body.classList.remove("waiting"); busy = false; $("#note").textContent = "That room didn't load. Check your connection and try again."; draw(); return; }
     clearTimeout(wait); document.body.classList.remove("waiting");
     const s = spot(here), t = spot(id), link = s.links.find((l) => l.to === id);
